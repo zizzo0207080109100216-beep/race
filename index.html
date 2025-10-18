@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AED Racing Game</title>
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #001f3f 0%, #003d7a 100%);
+    font-family: 'Arial', sans-serif;
+    color: white;
+    margin: 0;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+  #game-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 800px;
+    width: 100%;
+  }
+  #menu-screen {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    padding: 40px;
+    text-align: center;
+    background: rgba(255,255,255,0.15);
+    border-radius: 20px;
+    backdrop-filter: blur(15px);
+    border: 2px solid rgba(255,255,255,0.3);
+  }
+  #menu-screen h1 {
+    font-size: 3rem;
+    margin: 0;
+    text-shadow: 3px 3px 6px rgba(0,0,0,0.7);
+    background: linear-gradient(45deg, #ff0000, #3399ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  #menu-screen p {
+    font-size: 1.2rem;
+    margin: 10px 0;
+    line-height: 1.8;
+  }
+  #game-screen {
+    display: none;
+    width: 100%;
+  }
+  .menu-button {
+    padding: 18px 35px;
+    font-size: 1.4rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    transition: all 0.3s;
+    box-shadow: 0 5px 20px rgba(255,0,0,0.5);
+    text-transform: uppercase;
+    font-weight: bold;
+  }
+  .menu-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(255,0,0,0.7);
+  }
+  #hud {
+    display: flex;
+    justify-content: space-around;
+    width: 100%;
+    padding: 20px;
+    background: rgba(0,0,0,0.8);
+    border-radius: 15px;
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+  }
+  .hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .hud-label {
+    font-size: 0.9rem;
+    color: #aaa;
+  }
+  #game-canvas {
+    border: 4px solid #ff0000;
+    border-radius: 15px;
+    background: #1a1a1a;
+    box-shadow: 0 0 40px rgba(255,0,0,0.4);
+  }
+  #controls {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 1.1rem;
+    background: rgba(0,0,0,0.6);
+    padding: 15px 25px;
+    border-radius: 10px;
+  }
+  #touch-controls {
+    display: none;
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 15px;
+    z-index: 100;
+  }
+  #touch-controls.active {
+    display: flex;
+  }
+  .touch-button {
+    width: 70px;
+    height: 70px;
+    background: rgba(255,0,0,0.7);
+    border: 3px solid white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    color: white;
+    user-select: none;
+    touch-action: none;
+  }
+  .touch-button:active {
+    background: rgba(255,0,0,0.9);
+    transform: scale(0.95);
+  }
+  .touch-button.speed {
+    width: 60px;
+    height: 60px;
+    font-size: 1.5rem;
+  }
+  #game-over {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.95);
+    padding: 50px;
+    border-radius: 20px;
+    text-align: center;
+    border: 4px solid #ff0000;
+    z-index: 1000;
+    box-shadow: 0 0 50px rgba(255,0,0,0.8);
+  }
+  #game-over h2 {
+    font-size: 3rem;
+    margin: 0 0 25px 0;
+    color: #ff0000;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+  }
+  #game-over p {
+    font-size: 1.5rem;
+    margin: 15px 0;
+  }
+  @media (max-width: 600px) {
+    #game-canvas {
+      width: 100% !important;
+      height: auto !important;
+    }
+    #menu-screen h1 {
+      font-size: 2rem;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <div id="menu-screen">
+    <h1>🏁 AED レーシング 🏁</h1>
+    <p>赤のAED救急車を操作して、青のAEDを避けながらゴールを目指せ！</p>
+    <p><strong>操作方法：</strong><br>
+    ← → キーで左右に移動<br>
+    ↑ ↓ キーでスピード調整<br>
+    青いAEDに当たるとダメージ！</p>
+    <button class="menu-button" onclick="startGame()">🚗 レーススタート 🚗</button>
+  </div>
+
+  <div id="game-screen">
+    <div id="hud">
+      <div class="hud-item">
+        <div class="hud-label">距離</div>
+        <div><span id="distance">0</span> m</div>
+      </div>
+      <div class="hud-item">
+        <div class="hud-label">スピード</div>
+        <div><span id="speed">0</span> km/h</div>
+      </div>
+      <div class="hud-item">
+        <div class="hud-label">HP</div>
+        <div>❤️ <span id="hp">100</span></div>
+      </div>
+    </div>
+    
+    <canvas id="game-canvas" width="600" height="700"></canvas>
+    
+    <div id="controls">
+      ⬅️ ➡️ で移動 | ⬆️ ⬇️ でスピード調整
+    </div>
+    
+    <div id="touch-controls">
+      <div class="touch-button speed" id="btn-down">⬇️</div>
+      <div class="touch-button" id="btn-left">⬅️</div>
+      <div class="touch-button" id="btn-right">➡️</div>
+      <div class="touch-button speed" id="btn-up">⬆️</div>
+    </div>
+    
+    <div id="game-over">
+      <h2>レース終了！</h2>
+      <p>走行距離: <span id="final-distance">0</span> m</p>
+      <p>最高速度: <span id="max-speed">0</span> km/h</p>
+      <button class="menu-button" onclick="location.reload()">もう一度</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+
+let player = {
+  x: canvas.width / 2,
+  y: canvas.height - 150,
+  width: 50,
+  height: 70,
+  speed: 0,
+  targetSpeed: 3,
+  maxSpeed: 30,
+  hp: 100
+};
+
+let distance = 0;
+let maxSpeedReached = 0;
+let obstacles = [];
+let roadOffset = 0;
+let keys = {};
+let gameRunning = false;
+let obstacleSpawnCounter = 0;
+let backgroundHue = 220;
+let sceneryOffset = 0;
+let currentScenery = 'city';
+let healingItems = [];
+let lastHealSpawn = 0;
+
+function createBlueAED(x, y, size = 40) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, size/2, 0, Math.PI * 2);
+  ctx.fillStyle = '#3399ff';
+  ctx.fill();
+  ctx.strokeStyle = '#0066cc';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.arc(x, y, size/2.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'white';
+  ctx.fill();
+  
+  ctx.fillStyle = 'darkblue';
+  ctx.fillRect(x - size/4, y - size/6, size/2, size/3);
+  
+  ctx.fillStyle = 'red';
+  ctx.fillRect(x - size/5, y - size/2.2, size/2.5, size/10);
+  
+  ctx.fillStyle = 'white';
+  ctx.font = `bold ${size/2.5}px Arial`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('AED', x, y);
+  ctx.restore();
+}
+
+function createRedAED(x, y, width, height) {
+  ctx.save();
+  const size = Math.min(width, height);
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+  
+  ctx.fillStyle = 'red';
+  ctx.strokeStyle = 'darkred';
+  ctx.lineWidth = 3;
+  const s = size * 0.6;
+  ctx.fillRect(cx - s/2, cy - s/2, s, s);
+  ctx.strokeRect(cx - s/2, cy - s/2, s, s);
+  
+  ctx.fillStyle = 'black';
+  ctx.fillRect(cx - s/4, cy - s/2 - 8, s/2, 8);
+  
+  ctx.fillStyle = 'darkblue';
+  ctx.fillRect(cx - s/4, cy - s/6, s/2, s/3);
+  
+  ctx.fillStyle = 'white';
+  ctx.font = `bold ${size/2.5}px Arial`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('AED', cx, cy);
+  
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.fillRect(x, y, width * 0.3, height * 0.15);
+  ctx.fillRect(x + width * 0.7, y, width * 0.3, height * 0.15);
+  
+  ctx.fillStyle = 'yellow';
+  ctx.fillRect(x + 5, y + height - 10, 10, 8);
+  ctx.fillRect(x + width - 15, y + height - 10, 10, 8);
+  
+  ctx.restore();
+}
+
+function drawRoad() {
+  const roadWidth = 400;
+  const roadX = (canvas.width - roadWidth) / 2;
+  
+  const distKm = Math.floor(distance / 10);
+  if (distKm < 50) {
+    currentScenery = 'city';
+  } else if (distKm < 100) {
+    currentScenery = 'mountain';
+  } else if (distKm < 150) {
+    currentScenery = 'tunnel';
+  } else if (distKm < 200) {
+    currentScenery = 'forest';
+  } else {
+    currentScenery = 'night';
+  }
+  
+  drawScenery();
+  
+  ctx.fillStyle = '#2a2a2a';
+  ctx.fillRect(roadX, 0, roadWidth, canvas.height);
+  
+  ctx.fillStyle = '#555';
+  ctx.fillRect(roadX, 0, 20, canvas.height);
+  ctx.fillRect(roadX + roadWidth - 20, 0, 20, canvas.height);
+  
+  ctx.strokeStyle = '#ffff00';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([30, 20]);
+  ctx.lineDashOffset = -roadOffset;
+  ctx.beginPath();
+  ctx.moveTo(canvas.width / 2, 0);
+  ctx.lineTo(canvas.width / 2, canvas.height);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  
+  roadOffset += player.speed;
+  if (roadOffset > 50) roadOffset = 0;
+  
+  sceneryOffset += player.speed * 0.5;
+  if (sceneryOffset > canvas.height) sceneryOffset = 0;
+}
+
+function drawScenery() {
+  if (currentScenery === 'city') {
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, '#87CEEB');
+    gradient.addColorStop(1, '#B0E0E6');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    for (let i = 0; i < 5; i++) {
+      const x = i * 150 - (sceneryOffset % 150);
+      drawBuilding(x - 50, 200 + Math.random() * 100, 80, 200 + Math.random() * 150);
+    }
+  } else if (currentScenery === 'mountain') {
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, '#FFB347');
+    gradient.addColorStop(1, '#FFCC99');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    for (let i = 0; i < 4; i++) {
+      const x = i * 200 - (sceneryOffset % 200);
+      drawMountain(x - 50, 250 + Math.random() * 100);
+    }
+  } else if (currentScenery === 'tunnel') {
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.fillStyle = '#333';
+    for (let i = 0; i < 10; i++) {
+      const y = i * 80 - (sceneryOffset % 80);
+      ctx.fillRect(50, y, 20, 40);
+      ctx.fillRect(530, y, 20, 40);
+    }
+    
+    ctx.fillStyle = '#ffff00';
+    for (let i = 0; i < 15; i++) {
+      const y = i * 50 - (sceneryOffset % 50);
+      ctx.fillRect(80, y, 10, 10);
+      ctx.fillRect(510, y, 10, 10);
+    }
+  } else if (currentScenery === 'forest') {
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, '#228B22');
+    gradient.addColorStop(1, '#90EE90');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    for (let i = 0; i < 8; i++) {
+      const x = i * 100 - (sceneryOffset % 100);
+      drawTree(x - 30, 300 + Math.random() * 150);
+    }
+  } else if (currentScenery === 'night') {
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, '#000428');
+    gradient.addColorStop(1, '#004e92');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    ctx.fillStyle = 'white';
+    for (let i = 0; i < 50; i++) {
+      const x = (i * 37) % canvas.width;
+      const y = (i * 53 + sceneryOffset) % canvas.height;
+      ctx.fillRect(x, y, 2, 2);
+    }
+    
+    for (let i = 0; i < 5; i++) {
+      const x = i * 150 - (sceneryOffset % 150);
+      drawBuilding(x - 50, 200 + Math.random() * 100, 80, 200 + Math.random() * 150, true);
+    }
+  }
+}
+
+function drawBuilding(x, y, width, height, night = false) {
+  if (x + width < 0 || x > canvas.width) return;
+  
+  ctx.fillStyle = night ? '#1a1a1a' : '#666';
+  ctx.fillRect(x, y, width, height);
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, width, height);
+  
+  const windowColor = night ? '#ffff00' : '#88ccff';
+  ctx.fillStyle = windowColor;
+  for (let row = 0; row < height / 20; row++) {
+    for (let col = 0; col < width / 15; col++) {
+      if (Math.random() > (night ? 0.3 : 0.5)) {
+        ctx.fillRect(x + col * 15 + 5, y + row * 20 + 5, 8, 12);
+      }
+    }
+  }
+}
+
+function drawMountain(x, baseY) {
+  if (x + 200 < 0 || x > canvas.width) return;
+  
+  ctx.fillStyle = '#8B7355';
+  ctx.beginPath();
+  ctx.moveTo(x, canvas.height);
+  ctx.lineTo(x + 100, baseY);
+  ctx.lineTo(x + 200, canvas.height);
+  ctx.closePath();
+  ctx.fill();
+  
+  ctx.fillStyle = 'white';
+  ctx.beginPath();
+  ctx.moveTo(x + 80, baseY + 20);
+  ctx.lineTo(x + 100, baseY);
+  ctx.lineTo(x + 120, baseY + 20);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawTree(x, y) {
+  if (x + 40 < 0 || x > canvas.width) return;
+  
+  ctx.fillStyle = '#8B4513';
+  ctx.fillRect(x + 15, y, 10, 60);
+  
+  ctx.fillStyle = '#228B22';
+  ctx.beginPath();
+  ctx.arc(x + 20, y - 10, 25, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawPlayer() {
+  createRedAED(player.x, player.y, player.width, player.height);
+}
+
+class Obstacle {
+  constructor() {
+    const lanes = [150, 250, 350, 450];
+    this.x = lanes[Math.floor(Math.random() * lanes.length)];
+    this.y = -60;
+    this.size = 50;
+    this.speed = player.speed;
+  }
+  
+  update() {
+    this.y += this.speed;
+    this.speed = player.speed;
+  }
+  
+  draw() {
+    createBlueAED(this.x, this.y, this.size);
+  }
+  
+  checkCollision() {
+    const px = player.x + player.width / 2;
+    const py = player.y + player.height / 2;
+    const dist = Math.sqrt((this.x - px) ** 2 + (this.y - py) ** 2);
+    return dist < (this.size / 2 + player.width / 2);
+  }
+}
+
+class HealingItem {
+  constructor() {
+    const lanes = [150, 250, 350, 450];
+    this.x = lanes[Math.floor(Math.random() * lanes.length)];
+    this.y = -60;
+    this.size = 40;
+    this.speed = player.speed;
+  }
+  
+  update() {
+    this.y += this.speed;
+    this.speed = player.speed;
+  }
+  
+  draw() {
+    ctx.save();
+    ctx.fillStyle = '#ff1493';
+    ctx.font = `${this.size}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('❤️', this.x, this.y);
+    
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size / 1.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  
+  checkCollision() {
+    const px = player.x + player.width / 2;
+    const py = player.y + player.height / 2;
+    const dist = Math.sqrt((this.x - px) ** 2 + (this.y - py) ** 2);
+    return dist < (this.size / 1.5 + player.width / 2);
+  }
+}
+
+function spawnObstacle() {
+  obstacles.push(new Obstacle());
+}
+
+function updatePlayer() {
+  if (keys['ArrowLeft'] && player.x > 120) {
+    player.x -= 5;
+  }
+  if (keys['ArrowRight'] && player.x < 430) {
+    player.x += 5;
+  }
+  
+  player.targetSpeed = 3 + (distance / 100) * 0.5;
+  if (player.targetSpeed > player.maxSpeed) {
+    player.targetSpeed = player.maxSpeed;
+  }
+  
+  if (keys['ArrowUp'] && player.targetSpeed < player.maxSpeed) {
+    player.targetSpeed += 0.2;
+  }
+  if (keys['ArrowDown'] && player.targetSpeed > 1) {
+    player.targetSpeed -= 0.2;
+  }
+  
+  if (player.speed < player.targetSpeed) {
+    player.speed += 0.05;
+  } else if (player.speed > player.targetSpeed) {
+    player.speed -= 0.05;
+  }
+  
+  distance += player.speed * 0.1;
+  maxSpeedReached = Math.max(maxSpeedReached, Math.floor(player.speed * 10));
+}
+
+function updateObstacles() {
+  obstacleSpawnCounter++;
+  const spawnRate = Math.max(30, 80 - Math.floor(distance / 100));
+  
+  if (obstacleSpawnCounter > spawnRate) {
+    spawnObstacle();
+    obstacleSpawnCounter = 0;
+  }
+  
+  if (Math.floor(distance) >= lastHealSpawn + 1000 && Math.floor(distance) % 1000 === 0) {
+    healingItems.push(new HealingItem());
+    lastHealSpawn = Math.floor(distance);
+  }
+  
+  obstacles = obstacles.filter(obs => {
+    obs.update();
+    
+    if (obs.checkCollision()) {
+      player.hp -= 10;
+      updateHUD();
+      return false;
+    }
+    
+    return obs.y < canvas.height + 60;
+  });
+  
+  healingItems = healingItems.filter(item => {
+    item.update();
+    
+    if (item.checkCollision()) {
+      player.hp = Math.min(100, player.hp + 30);
+      updateHUD();
+      return false;
+    }
+    
+    return item.y < canvas.height + 60;
+  });
+}
+
+function drawObstacles() {
+  obstacles.forEach(obs => obs.draw());
+  healingItems.forEach(item => item.draw());
+}
+
+function updateHUD() {
+  document.getElementById('distance').textContent = Math.floor(distance);
+  document.getElementById('speed').textContent = Math.floor(player.speed * 10);
+  document.getElementById('hp').textContent = player.hp;
+}
+
+function checkGameOver() {
+  if (player.hp <= 0) {
+    gameRunning = false;
+    document.getElementById('final-distance').textContent = Math.floor(distance);
+    document.getElementById('max-speed').textContent = maxSpeedReached;
+    document.getElementById('game-over').style.display = 'block';
+  }
+}
+
+function gameLoop() {
+  if (!gameRunning) return;
+  
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  drawRoad();
+  updatePlayer();
+  updateObstacles();
+  drawObstacles();
+  drawPlayer();
+  updateHUD();
+  checkGameOver();
+  
+  requestAnimationFrame(gameLoop);
+}
+
+window.addEventListener('keydown', (e) => {
+  keys[e.key] = true;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.key] = false;
+});
+
+function setupTouchControls() {
+  const touchControls = document.getElementById('touch-controls');
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
+  
+  if (isMobile) {
+    touchControls.classList.add('active');
+    document.getElementById('controls').style.display = 'none';
+  }
+  
+  const buttons = {
+    'btn-left': 'ArrowLeft',
+    'btn-right': 'ArrowRight',
+    'btn-up': 'ArrowUp',
+    'btn-down': 'ArrowDown'
+  };
+  
+  Object.keys(buttons).forEach(btnId => {
+    const btn = document.getElementById(btnId);
+    const key = buttons[btnId];
+    
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      keys[key] = true;
+    });
+    
+    btn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      keys[key] = false;
+    });
+    
+    btn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      keys[key] = true;
+    });
+    
+    btn.addEventListener('mouseup', (e) => {
+      e.preventDefault();
+      keys[key] = false;
+    });
+  });
+}
+
+function startGame() {
+  document.getElementById('menu-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+  gameRunning = true;
+  player.speed = 3;
+  player.targetSpeed = 3;
+  distance = 0;
+  lastHealSpawn = 0;
+  healingItems = [];
+  obstacles = [];
+  setupTouchControls();
+  updateHUD();
+  gameLoop();
+}
+</script>
+</body>
+</html>
